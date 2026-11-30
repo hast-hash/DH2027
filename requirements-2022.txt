@@ -1,0 +1,4 @@
+-r requirements.txt
+nltk
+scikit-learn>=1.2
+seaborn
