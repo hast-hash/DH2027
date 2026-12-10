@@ -22,6 +22,7 @@ BERT 軸(SBERT による本文の埋め込み)、GPT 軸(gpt-oss が書いた4�
 scripts/                 解析のスクリプト(互いに読み込むので、すべて同じフォルダに置く)
 ref_corpus_tools/        参照コーパス(17〜18世紀の英詩)を取得・整形するスクリプト
 data/                    入力を各自で置く場所(data/README.md を参照)。数値だけの派生データを1つ同梱
+95_confidence_intervals/ KublaPL での検証の95%信頼区間(補足資料。下の「検証の95%信頼区間」)
 LICENSES/                第三者のコードのライセンス本文
 THIRD_PARTY_NOTICES.md   第三者のコードの表示
 ```
@@ -44,6 +45,7 @@ THIRD_PARTY_NOTICES.md   第三者のコードの表示
 | `visualize_influence.py` | 4象限、一節ごとの4象限、影響度ごとの平均百分位などの図 |
 | `combine_kublapl.py` | T・C・R・P・B・G の計算と、組み合わせの探索(交差検証つき)。`axes_936.csv` を出す |
 | `rule_g_and_any.py` | 学習しない規則(採用した G AND (B OR T OR C OR R) を含む)の評価。`axes_936.csv` を読む |
+| `validate_kublapl.py` | 付録2の検証の表。SBERT のみ・LLM のみ・TF-IDF のみ・採用した得点を、P@k・R@k・MRR・nDCG@10・AUC で比べる(95%信頼区間つき)。`axes_936.csv` を読み、`validation_metrics.csv` と `appendix_table.md` を出す |
 | `porter_stem.py` | NLTK の Porter ステマーを同梱したもの(nltk の無い環境用。Apache 2.0) |
 | `safety.py` | 公開用に加えた安全のための関数(Ollama の URL の確認、HTML に埋め込む JSON の処理、Chart.js のタグ) |
 
@@ -113,6 +115,10 @@ python scripts/combine_kublapl.py --kubla data/STSdataset_KublaPL_3_936.csv \
 python scripts/rule_g_and_any.py --kubla data/STSdataset_KublaPL_3_936.csv \
   --axes runs/combine_kublapl_df02/axes_936.csv --lex P --out runs/rule_g_and_any_df02_P
 python scripts/visualize_influence.py --run runs/gpt_aspect --persona runs/persona --passages 14 11 18
+python scripts/validate_kublapl.py --kubla data/STSdataset_KublaPL_3_936.csv \
+  --axes runs/combine_kublapl_df02/axes_936.csv --out runs/validate_kublapl
+python 95_confidence_intervals/plot_validation_ci.py runs/validate_kublapl/validation_metrics.csv \
+  --out 95_confidence_intervals
 ```
 
 ### 劇(『辺境者たち』×『オソーリオ』)
@@ -139,6 +145,26 @@ python scripts/cosine_similarities_2022_50lines.py --dir texts --out runs/drama_
 ```
 
 Docker のコンテナで実行するときは、各コマンドの前に `docker exec <コンテナ名>` を付け、パスをコンテナ内のものに読み替える。
+
+## 検証の95%信頼区間(補足資料)
+
+付録2(KublaPL での検証)の注で示した補足資料。`95_confidence_intervals/` に置く。
+
+| ファイル | 内容 |
+| --- | --- |
+| [`validation_ci.pdf`](95_confidence_intervals/validation_ci.pdf)・`validation_ci.png` | 指標ごとの値と95%信頼区間の図(素の百分位とハブの補正後) |
+| `validation_ci_table.md` | 全指標の「値 [下限, 上限]」の表と注 |
+| `validation_metrics.csv` | `validate_kublapl.py` の出力(数値のみ) |
+| `plot_validation_ci.py` | 上の CSV から表と図を作り直すスクリプト |
+
+図:<https://github.com/hast-hash/DH2027/blob/main/95_confidence_intervals/validation_ci.pdf>
+
+- 対象:「クブラ・カーン」×『失楽園』第4巻の684組(問い18 × 候補38)。関連 = 人が付けた影響度 3 以上(123組)、
+  関連なし = 影響度 2
+- P@1・P@3・P@5・R@5・R@10・MRR・nDCG@10 は、関連する組を1つ以上持つ14の問いの平均。区間は問いを
+  ブートストラップした百分位区間(2000回、seed 0)
+- AUC(影響度 3 以上 対 2)と Spearman の順位相関(影響度との)は684組全体で計算し、区間は付けていない
+- 問いが14しかないため区間は広く、多くの指標で手法どうしの区間が重なる
 
 ## 注意
 
